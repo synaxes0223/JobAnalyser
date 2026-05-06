@@ -1,0 +1,4 @@
+[
+  {"skill_name": "Python", "market_weight": 9},
+  {"skill_name": "PyTorch", "market_weight": 8}
+]
