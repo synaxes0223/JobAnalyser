@@ -107,6 +107,6 @@ def run_phase2(config: Config, sheets: SheetsClient) -> dict:
 def run_full(config: Config | None = None) -> None:
     if config is None:
         config = load_config()
-    sheets = SheetsClient(config.google_credentials_path, config.google_sheets_id)
+    sheets = SheetsClient(config.apps_script_url)
     run_phase1(config, sheets)
     run_phase2(config, sheets)

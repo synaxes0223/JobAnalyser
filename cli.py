@@ -21,7 +21,7 @@ def main() -> None:
     from job_analyser.sheets.client import SheetsClient
 
     config = load_config()
-    sheets = SheetsClient(config.google_credentials_path, config.google_sheets_id)
+    sheets = SheetsClient(config.apps_script_url)
 
     if args.command == "scrape":
         from job_analyser.pipeline import run_phase1

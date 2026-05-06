@@ -11,8 +11,7 @@ def _config():
         llm_provider="anthropic",
         anthropic_api_key="test",
         openai_api_key="",
-        google_sheets_id="test-id",
-        google_credentials_path="credentials.json",
+        apps_script_url="https://script.google.com/macros/s/test/exec",
     )
 
 
