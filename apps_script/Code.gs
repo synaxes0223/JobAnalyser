@@ -13,8 +13,9 @@ function doPost(e) {
       case "overwrite_sheet":       return overwriteSheet(ss, payload.sheet, payload.headers, payload.rows);
       case "update_cell_by_job_id": return updateCellByJobId(ss, payload.sheet, payload.job_id, payload.col, payload.value);
       case "purge_old_rows":        return purgeOldRows(ss, payload.sheet, payload.date_col, payload.cutoff_days || 180);
-      case "delete_rows_by_job_ids":return deleteRowsByJobIds(ss, payload.sheet, payload.job_ids);
-      default:                      return jsonResponse({ error: "Unknown action: " + payload.action });
+      case "delete_rows_by_job_ids":  return deleteRowsByJobIds(ss, payload.sheet, payload.job_ids);
+      case "batch_update_status":     return batchUpdateStatus(ss, payload.sheet, payload.job_ids, payload.col, payload.value);
+      default:                        return jsonResponse({ error: "Unknown action: " + payload.action });
     }
   } catch (err) {
     return jsonResponse({ error: err.toString() });
@@ -146,4 +147,34 @@ function deleteRowsByJobIds(ss, sheetName, jobIds) {
     }
   }
   return jsonResponse({ deleted: deleted });
+}
+
+// ── batch_update_status ───────────────────────────────────────────────────────
+function batchUpdateStatus(ss, sheetName, jobIds, colName, value) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return jsonResponse({ ok: true, updated: 0 });
+
+  var data = sheet.getDataRange().getValues();
+  if (data.length < 2) return jsonResponse({ ok: true, updated: 0 });
+
+  var headers = data[0];
+  var jobIdCol = headers.indexOf("job_id");
+  var targetCol = headers.indexOf(colName);
+  if (jobIdCol === -1 || targetCol === -1) return jsonResponse({ ok: true, updated: 0 });
+
+  var jobIdSet = {};
+  for (var i = 0; i < jobIds.length; i++) jobIdSet[String(jobIds[i])] = true;
+
+  // Update in memory, then write entire column in one setValues call
+  var updated = 0;
+  for (var i = 1; i < data.length; i++) {
+    if (jobIdSet[String(data[i][jobIdCol])]) {
+      data[i][targetCol] = value;
+      updated++;
+    }
+  }
+
+  var colValues = data.slice(1).map(function(row) { return [row[targetCol]]; });
+  sheet.getRange(2, targetCol + 1, colValues.length, 1).setValues(colValues);
+  return jsonResponse({ ok: true, updated: updated });
 }

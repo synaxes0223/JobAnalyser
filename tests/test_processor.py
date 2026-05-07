@@ -45,8 +45,8 @@ def test_process_job_marks_status_processed():
 
     processor.process_pending([posting])
 
-    mock_sheets.update_cell_by_job_id.assert_called_with(
-        "Postings", "abc123", "status", "processed"
+    mock_sheets.batch_update_status.assert_called_once_with(
+        "Postings", ["abc123"], "status", "processed"
     )
 
 

@@ -15,7 +15,9 @@ class Processor:
         self._sheets = sheets
 
     def process_pending(self, postings: list[JobPosting]) -> int:
-        processed = 0
+        all_skill_rows: list[list] = []
+        processed_ids: list[str] = []
+
         for posting in postings:
             try:
                 result = self._llm.extract_skills(posting.title, posting.description)
@@ -33,13 +35,13 @@ class Processor:
                 [posting.job_id, skill, "soft", result.seniority_level]
                 for skill in result.soft_skills
             ]
+            all_skill_rows.extend(rows)
+            processed_ids.append(posting.job_id)
 
-            if rows:
-                self._sheets.append_rows("Skills_Breakdown", rows)
+        if all_skill_rows:
+            self._sheets.append_rows("Skills_Breakdown", all_skill_rows)
 
-            self._sheets.update_cell_by_job_id(
-                "Postings", posting.job_id, "status", "processed"
-            )
-            processed += 1
+        if processed_ids:
+            self._sheets.batch_update_status("Postings", processed_ids, "status", "processed")
 
-        return processed
+        return len(processed_ids)

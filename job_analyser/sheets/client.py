@@ -1,19 +1,33 @@
 from __future__ import annotations
 
+import logging
+import time
 from typing import Any
 
 import pandas as pd
 import requests
+
+logger = logging.getLogger(__name__)
 
 
 class SheetsClient:
     def __init__(self, web_app_url: str) -> None:
         self._url = web_app_url
 
-    def _post(self, payload: dict) -> Any:
-        resp = requests.post(self._url, json=payload, timeout=30)
-        resp.raise_for_status()
-        return resp.json()
+    def _post(self, payload: dict, *, retries: int = 3) -> Any:
+        delay = 5
+        for attempt in range(retries):
+            try:
+                resp = requests.post(self._url, json=payload, timeout=60)
+                resp.raise_for_status()
+                return resp.json()
+            except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
+                if attempt == retries - 1:
+                    raise
+                logger.warning("Apps Script request timed out (attempt %d/%d), retrying in %ds…",
+                               attempt + 1, retries, delay)
+                time.sleep(delay)
+                delay *= 2
 
     def read_sheet(self, name: str) -> pd.DataFrame:
         records = self._post({"action": "read_sheet", "sheet": name})
@@ -35,6 +49,18 @@ class SheetsClient:
             "col": col_name,
             "value": value,
         })
+
+    def batch_update_status(
+        self, sheet_name: str, job_ids: list[str], col_name: str, value: str
+    ) -> int:
+        result = self._post({
+            "action": "batch_update_status",
+            "sheet": sheet_name,
+            "job_ids": job_ids,
+            "col": col_name,
+            "value": value,
+        })
+        return result.get("updated", 0)
 
     def purge_old_rows(
         self, sheet_name: str, date_col: str, cutoff_days: int = 180
