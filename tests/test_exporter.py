@@ -49,3 +49,9 @@ def test_chunk_boundary(tmp_path):
     assert len(files) == 1
     content = files[0].read_text(encoding="utf-8")
     assert "Batch 1 of 1" in content
+
+def test_export_returns_empty_when_no_status_column(tmp_path):
+    mock = MagicMock()
+    mock.read_sheet.return_value = pd.DataFrame([{"job_id": "x", "title": "T"}])
+    files = export_skills_prompts(mock, output_dir=tmp_path, chunk_size=10)
+    assert files == []

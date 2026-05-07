@@ -68,7 +68,7 @@ def export_skills_prompts(
         for i, (_, row) in enumerate(chunk.iterrows(), start=1):
             lines += [
                 f"## Job {i}",
-                f"**job_id:** {row['job_id']}",
+                f"**job_id:** {row.get('job_id', '')}",
                 f"**Title:** {row.get('title', '')}",
                 f"**Company:** {row.get('company', '')}",
                 "**Description:**",
