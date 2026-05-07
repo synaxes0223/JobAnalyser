@@ -94,6 +94,8 @@ def export_weights_prompt(
     output_dir.mkdir(parents=True, exist_ok=True)
 
     skills_df = sheets.read_sheet("Skills_Breakdown")
+    if skills_df.empty:
+        return None
     postings_df = sheets.read_sheet("Postings")
     aggregated = aggregate_skills(skills_df, postings_df)
 

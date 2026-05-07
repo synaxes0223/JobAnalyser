@@ -91,3 +91,18 @@ def test_export_weights_returns_none_when_no_skills(tmp_path):
     mock.read_sheet.return_value = pd.DataFrame()
     path = export_weights_prompt(mock, output_dir=tmp_path)
     assert path is None
+
+def test_export_weights_table_contains_na_salary_row(tmp_path):
+    mock = MagicMock()
+    mock.read_sheet.side_effect = lambda name: {
+        "Skills_Breakdown": pd.DataFrame([
+            {"job_id": "id0", "skill_name": "Python", "skill_type": "hard", "seniority_level": "Mid"},
+        ]),
+        "Postings": pd.DataFrame([
+            {"job_id": "id0", "salary_range": "N/A"},
+        ]),
+    }.get(name, pd.DataFrame())
+    path = export_weights_prompt(mock, output_dir=tmp_path)
+    content = path.read_text(encoding="utf-8")
+    assert "Python" in content
+    assert "N/A" in content
