@@ -11,6 +11,7 @@ def _config():
         llm_provider="anthropic",
         anthropic_api_key="test",
         openai_api_key="",
+        groq_api_key="",
         apps_script_url="https://script.google.com/macros/s/test/exec",
     )
 
