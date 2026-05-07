@@ -15,6 +15,11 @@ def main() -> None:
     import_cmd = sub.add_parser("import", help="Import jobs from a CSV or Excel file")
     import_cmd.add_argument("file", help="Path to .csv or .xlsx file")
 
+    sub.add_parser("export-prompt", help="Export pending jobs as LLM prompt files to exports/")
+
+    import_analysis_cmd = sub.add_parser("import-analysis", help="Import LLM response file into Sheets")
+    import_analysis_cmd.add_argument("file", help="Path to saved LLM response (.txt or .md)")
+
     args = parser.parse_args()
 
     from job_analyser.config import load_config
@@ -54,6 +59,33 @@ def main() -> None:
         if new_rows:
             sheets.append_rows("Postings", new_rows)
         print(f"Imported {len(new_rows)} new jobs from {args.file}.")
+
+    elif args.command == "export-prompt":
+        from pathlib import Path
+        from job_analyser.exporter import export_skills_prompts, export_weights_prompt
+        skills_files = export_skills_prompts(sheets, output_dir=Path("exports"))
+        if skills_files:
+            print(f"Exported {len(skills_files)} skills prompt file(s):")
+            for f in skills_files:
+                print(f"  {f}")
+        else:
+            print("No pending jobs to export.")
+        weights_file = export_weights_prompt(sheets, output_dir=Path("exports"))
+        if weights_file:
+            print(f"Exported weights prompt: {weights_file}")
+        else:
+            print("No skills data yet — run import-analysis on skills responses first.")
+
+    elif args.command == "import-analysis":
+        from job_analyser.importer_analysis import import_analysis_file
+        result = import_analysis_file(args.file, sheets)
+        if result["type"] == "skills":
+            print(f"Skills imported: {result['rows_written']} skill rows written, "
+                  f"{result['postings_marked']} postings marked processed.")
+        elif result["type"] == "weights":
+            print(f"Market Trends updated: {result['rows_written']} skills ranked.")
+        else:
+            print("File was empty — nothing written.")
 
 
 if __name__ == "__main__":
