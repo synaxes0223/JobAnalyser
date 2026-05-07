@@ -7,14 +7,20 @@ from pathlib import Path
 from job_analyser.sheets.client import SheetsClient
 from job_analyser.sheets.schema import MARKET_TRENDS_COLS
 
-_JSON_BLOCK_RE = re.compile(r"```json\s*([\s\S]+?)\s*```", re.IGNORECASE)
+_JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*([\s\S]+?)\s*```", re.IGNORECASE)
+_JSON_ARRAY_RE = re.compile(r"(\[[\s\S]+\])", re.IGNORECASE)
 
 
 def _extract_json(text: str) -> list:
+    # Try fenced code block first (```json ... ``` or ``` ... ```)
     match = _JSON_BLOCK_RE.search(text)
-    if not match:
-        raise ValueError("No JSON code block found in file")
-    return json.loads(match.group(1))
+    if match:
+        return json.loads(match.group(1))
+    # Fall back: find a bare JSON array anywhere in the text
+    match = _JSON_ARRAY_RE.search(text)
+    if match:
+        return json.loads(match.group(1))
+    raise ValueError("No JSON code block found in file")
 
 
 def _is_skills(items: list) -> bool:
