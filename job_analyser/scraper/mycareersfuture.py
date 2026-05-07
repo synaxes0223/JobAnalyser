@@ -20,7 +20,7 @@ _SEARCH_URL = _BASE_URL + "/search?search={keyword}&sortBy=new_posting_date"
 _REQUEST_DELAY = 1.5  # seconds between detail page fetches
 
 
-class MCFScraper(BaseScraper):
+class MCFScrapingScraper(BaseScraper):
     def __init__(self, max_pages: int = 5) -> None:
         self._max_pages = max_pages
         self._fetcher = DynamicFetcher()

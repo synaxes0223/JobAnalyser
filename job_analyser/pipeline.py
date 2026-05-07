@@ -10,7 +10,7 @@ from job_analyser.config import Config, load_config
 from job_analyser.models import JobPosting
 from job_analyser.processor import Processor
 from job_analyser.aggregator import aggregate_skills, build_market_trends
-from job_analyser.scraper.mycareersfuture import MCFScraper
+from job_analyser.scraper.factory import create_scraper
 from job_analyser.sheets.client import SheetsClient
 from job_analyser.sheets.schema import MARKET_TRENDS_COLS
 
@@ -21,13 +21,14 @@ def run_phase1(config: Config, sheets: SheetsClient) -> dict:
     config_df = sheets.read_sheet("Config")
     active = config_df[config_df["status"].str.lower() == "active"]
     existing_postings = sheets.read_sheet("Postings")
-    scraper = MCFScraper()
     jobs_found = 0
     errors: list[str] = []
 
     for _, row in active.iterrows():
         keyword = row["keyword"]
+        source = str(row.get("source", "mycareersfuture")).strip() or "mycareersfuture"
         try:
+            scraper = create_scraper(source)
             postings = scraper.scrape(keyword)
         except Exception as exc:
             msg = f"Scrape failed for keyword '{keyword}': {exc}"

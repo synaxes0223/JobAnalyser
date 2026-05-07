@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install:*)",
+      "Bash(python -m pip install -r requirements.txt)",
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git config:*)",
+      "Bash(python -c \"from job_analyser.models import JobPosting, SkillsResult, WeightedSkill; print\\('OK'\\)\")",
+      "Bash(python -c \"from job_analyser.config import load_config; c = load_config\\(\\); print\\(c.llm_provider\\)\")",
+      "Bash(python -m pytest tests/test_dedup.py -v)",
+      "Bash(python -c \"from job_analyser.sheets.client import SheetsClient; from job_analyser.sheets.schema import POSTINGS_COLS; print\\('OK', POSTINGS_COLS[0]\\)\")",
+      "Bash(python -m pytest tests/test_anthropic_provider.py -v)",
+      "Bash(python -m pip install gspread google-auth)",
+      "Bash(python -m pytest tests/test_mycareersfuture.py -v)",
+      "Bash(python -m pytest tests/test_importer.py -v)",
+      "Bash(python -m pytest tests/test_aggregator.py -v)",
+      "Bash(python -m pip install anthropic -q)",
+      "Bash(python:*)",
+      "Bash(tee /tmp/test_output.txt)"
+    ]
+  }
+}

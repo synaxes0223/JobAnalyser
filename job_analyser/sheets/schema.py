@@ -8,4 +8,4 @@ MARKET_TRENDS_COLS = [
     "avg_salary", "market_weight", "priority_score",
 ]
 LOGS_COLS = ["timestamp", "run_phase", "status", "jobs_found", "jobs_processed", "errors"]
-CONFIG_COLS = ["keyword", "source_url", "ai_prompt_version", "status"]
+CONFIG_COLS = ["keyword", "source_url", "ai_prompt_version", "status", "source"]

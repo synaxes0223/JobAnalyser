@@ -1,5 +1,5 @@
 from unittest.mock import MagicMock, patch
-from job_analyser.scraper.mycareersfuture import MCFScraper
+from job_analyser.scraper.mycareersfuture import MCFScrapingScraper as MCFScraper
 
 
 def _make_card(title="AI Engineer", company="TechCorp Pte. Ltd.",

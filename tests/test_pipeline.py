@@ -25,13 +25,13 @@ def _make_posting(job_id="abc", title="AI Engineer", company="Corp"):
 def test_run_phase1_appends_new_jobs():
     mock_sheets = MagicMock()
     mock_sheets.read_sheet.side_effect = lambda name: (
-        pd.DataFrame([{"keyword": "AI Engineer", "source_url": "", "ai_prompt_version": "v1", "status": "active"}])
+        pd.DataFrame([{"keyword": "AI Engineer", "source_url": "", "ai_prompt_version": "v1", "status": "active", "source": "mycareersfuture"}])
         if name == "Config"
         else pd.DataFrame()
     )
 
-    with patch("job_analyser.pipeline.MCFScraper") as MockScraper:
-        MockScraper.return_value.scrape.return_value = [_make_posting()]
+    with patch("job_analyser.pipeline.create_scraper") as mock_factory:
+        mock_factory.return_value.scrape.return_value = [_make_posting()]
         result = run_phase1(_config(), mock_sheets)
 
     assert result["jobs_found"] == 1
@@ -46,13 +46,13 @@ def test_run_phase1_skips_duplicates():
     mock_sheets = MagicMock()
     existing_id = _make_posting().job_id
     mock_sheets.read_sheet.side_effect = lambda name: (
-        pd.DataFrame([{"keyword": "AI Engineer", "source_url": "", "ai_prompt_version": "v1", "status": "active"}])
+        pd.DataFrame([{"keyword": "AI Engineer", "source_url": "", "ai_prompt_version": "v1", "status": "active", "source": "mycareersfuture"}])
         if name == "Config"
         else pd.DataFrame([{"job_id": existing_id}])
     )
 
-    with patch("job_analyser.pipeline.MCFScraper") as MockScraper:
-        MockScraper.return_value.scrape.return_value = [_make_posting()]
+    with patch("job_analyser.pipeline.create_scraper") as mock_factory:
+        mock_factory.return_value.scrape.return_value = [_make_posting()]
         result = run_phase1(_config(), mock_sheets)
 
     assert result["jobs_found"] == 0
@@ -61,13 +61,13 @@ def test_run_phase1_skips_duplicates():
 def test_run_phase1_logs_scraper_errors():
     mock_sheets = MagicMock()
     mock_sheets.read_sheet.side_effect = lambda name: (
-        pd.DataFrame([{"keyword": "AI Engineer", "source_url": "", "ai_prompt_version": "v1", "status": "active"}])
+        pd.DataFrame([{"keyword": "AI Engineer", "source_url": "", "ai_prompt_version": "v1", "status": "active", "source": "mycareersfuture"}])
         if name == "Config"
         else pd.DataFrame()
     )
 
-    with patch("job_analyser.pipeline.MCFScraper") as MockScraper:
-        MockScraper.return_value.scrape.side_effect = Exception("blocked")
+    with patch("job_analyser.pipeline.create_scraper") as mock_factory:
+        mock_factory.return_value.scrape.side_effect = Exception("blocked")
         result = run_phase1(_config(), mock_sheets)
 
     assert result["jobs_found"] == 0
