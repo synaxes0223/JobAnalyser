@@ -105,7 +105,31 @@ python cli.py full
 
 # Import jobs from a CSV or Excel file
 python cli.py import jobs.csv
+
+# Export pending jobs as prompt files (no API key needed)
+python cli.py export-prompt
+
+# Import the LLM response back into Sheets
+python cli.py import-analysis exports/response_1.md
 ```
+
+## No API key? Manual LLM workflow
+
+If you don't have an LLM API key, use the manual workflow:
+
+1. **Export** — generates prompt files in `exports/`:
+   ```
+   python cli.py export-prompt
+   ```
+   This creates `exports/skills_prompt_1.md` (and more if you have >10 pending jobs), plus `exports/weights_prompt.md` if skills data exists.
+
+2. **Paste** — open each `skills_prompt_N.md` file, copy the entire contents, and paste into [ChatGPT](https://chat.openai.com) or [Claude.ai](https://claude.ai). Save the response to a file (e.g. `exports/response_1.md`).
+
+3. **Import** — feed each response back:
+   ```
+   python cli.py import-analysis exports/response_1.md
+   ```
+   Repeat for each batch. Then do the same for the weights prompt once all skills are imported.
 
 ## Automate with Windows Task Scheduler
 
