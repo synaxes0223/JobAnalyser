@@ -156,7 +156,7 @@ Run `python cli.py full` daily:
 pytest tests/ -v
 ```
 
-39 tests, all passing.
+57 tests, all passing.
 
 ## Tech stack
 
