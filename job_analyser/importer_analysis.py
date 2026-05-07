@@ -11,7 +11,19 @@ _JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*([\s\S]+?)\s*```", re.IGNORECASE)
 _JSON_ARRAY_RE = re.compile(r"(\[[\s\S]+\])", re.IGNORECASE)
 
 
+def _unescape_markdown(text: str) -> str:
+    """Remove markdown/HTML escape artifacts produced by chat-UI copy-paste."""
+    text = text.replace("&#x20;", " ")   # HTML space entity
+    text = text.replace("&amp;", "&")
+    text = text.replace("&lt;", "<")
+    text = text.replace("&gt;", ">")
+    # Unescape markdown backslash-escaped punctuation: \[ \] \{ \} \_ \* etc.
+    text = re.sub(r"\\([\[\]{}_*`#|>!~])", r"\1", text)
+    return text
+
+
 def _extract_json(text: str) -> list:
+    text = _unescape_markdown(text)
     # Try fenced code block first (```json ... ``` or ``` ... ```)
     match = _JSON_BLOCK_RE.search(text)
     if match:
