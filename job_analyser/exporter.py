@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 
 from job_analyser.sheets.client import SheetsClient
+from job_analyser.aggregator import aggregate_skills
 
 _SKILLS_SCHEMA = """\
 ```json
@@ -83,3 +84,44 @@ def export_skills_prompts(
         files.append(path)
 
     return files
+
+
+def export_weights_prompt(
+    sheets: SheetsClient,
+    output_dir: Path | str = "exports",
+) -> Path | None:
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    skills_df = sheets.read_sheet("Skills_Breakdown")
+    postings_df = sheets.read_sheet("Postings")
+    aggregated = aggregate_skills(skills_df, postings_df)
+
+    if not aggregated:
+        return None
+
+    rows_md = "\n".join(
+        f"| {a['skill_name']} | {a['skill_type']} | {a['frequency']} | {a['avg_salary']} |"
+        for a in aggregated
+    )
+
+    lines: list[str] = [
+        "# Market Weight Assignment",
+        "",
+        "Below is an aggregated skill table from job postings. "
+        "For each skill assign a market_weight (1–10, how in-demand this skill is) "
+        "and a priority_score (float = frequency × market_weight / 10). "
+        "Return ONLY a JSON code block — no prose before or after:",
+        "",
+        _WEIGHTS_SCHEMA,
+        "",
+        "---",
+        "",
+        "| skill_name | skill_type | frequency | avg_salary |",
+        "|---|---|---|---|",
+        rows_md,
+    ]
+
+    path = output_dir / "weights_prompt.md"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    return path

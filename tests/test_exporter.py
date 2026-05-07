@@ -55,3 +55,39 @@ def test_export_returns_empty_when_no_status_column(tmp_path):
     mock.read_sheet.return_value = pd.DataFrame([{"job_id": "x", "title": "T"}])
     files = export_skills_prompts(mock, output_dir=tmp_path, chunk_size=10)
     assert files == []
+
+from job_analyser.exporter import export_weights_prompt
+
+def _mock_sheets_with_skills():
+    mock = MagicMock()
+    mock.read_sheet.side_effect = lambda name: {
+        "Skills_Breakdown": pd.DataFrame([
+            {"job_id": "id0", "skill_name": "Python", "skill_type": "hard", "seniority_level": "Mid"},
+            {"job_id": "id0", "skill_name": "SQL", "skill_type": "hard", "seniority_level": "Mid"},
+            {"job_id": "id1", "skill_name": "Python", "skill_type": "hard", "seniority_level": "Senior"},
+        ]),
+        "Postings": pd.DataFrame([
+            {"job_id": "id0", "salary_range": "SGD 5,000 - 7,000"},
+            {"job_id": "id1", "salary_range": "SGD 6,000 - 8,000"},
+        ]),
+    }.get(name, pd.DataFrame())
+    return mock
+
+def test_export_weights_creates_file(tmp_path):
+    sheets = _mock_sheets_with_skills()
+    path = export_weights_prompt(sheets, output_dir=tmp_path)
+    assert path is not None
+    assert path.exists()
+
+def test_export_weights_contains_skill_table(tmp_path):
+    sheets = _mock_sheets_with_skills()
+    path = export_weights_prompt(sheets, output_dir=tmp_path)
+    content = path.read_text(encoding="utf-8")
+    assert "Python" in content
+    assert "market_weight" in content
+
+def test_export_weights_returns_none_when_no_skills(tmp_path):
+    mock = MagicMock()
+    mock.read_sheet.return_value = pd.DataFrame()
+    path = export_weights_prompt(mock, output_dir=tmp_path)
+    assert path is None
