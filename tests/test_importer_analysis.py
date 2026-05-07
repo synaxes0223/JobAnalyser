@@ -79,3 +79,45 @@ def test_import_raises_on_wrong_schema(tmp_path):
 
     with pytest.raises(ValueError, match="Unrecognised JSON schema"):
         import_analysis_file(str(f), mock_sheets)
+
+
+def test_import_weights_sorted_by_priority_score(tmp_path):
+    items = [
+        {"skill_name": "SQL", "skill_type": "hard", "market_weight": 6, "priority_score": 5.0},
+        {"skill_name": "Python", "skill_type": "hard", "market_weight": 8, "priority_score": 7.5},
+    ]
+    f = tmp_path / "response.md"
+    f.write_text(_weights_response(items), encoding="utf-8")
+    mock_sheets = MagicMock()
+
+    import_analysis_file(str(f), mock_sheets)
+
+    _, _, rows = mock_sheets.overwrite_sheet.call_args[0]
+    assert rows[0][0] == "Python"   # higher priority_score comes first
+    assert rows[1][0] == "SQL"
+
+
+def test_import_empty_json_list_returns_empty(tmp_path):
+    f = tmp_path / "response.md"
+    f.write_text("```json\n[]\n```", encoding="utf-8")
+    mock_sheets = MagicMock()
+
+    result = import_analysis_file(str(f), mock_sheets)
+
+    assert result["type"] == "empty"
+    mock_sheets.append_rows.assert_not_called()
+    mock_sheets.overwrite_sheet.assert_not_called()
+
+
+def test_import_skills_no_rows_when_no_skills(tmp_path):
+    items = [{"job_id": "xyz", "hard_skills": [], "soft_skills": [], "seniority_level": "Mid"}]
+    f = tmp_path / "response.md"
+    f.write_text(_skills_response(items), encoding="utf-8")
+    mock_sheets = MagicMock()
+
+    result = import_analysis_file(str(f), mock_sheets)
+
+    assert result["postings_marked"] == 1
+    assert result["rows_written"] == 0
+    mock_sheets.append_rows.assert_not_called()
+    mock_sheets.update_cell_by_job_id.assert_called_once()

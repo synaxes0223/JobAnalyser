@@ -68,17 +68,14 @@ def _import_skills(items: list, sheets: SheetsClient) -> dict:
 
 
 def _import_weights(items: list, sheets: SheetsClient) -> dict:
-    rows = sorted(
+    sorted_items = sorted(items, key=lambda w: w["priority_score"], reverse=True)
+    rows = [
         [
-            [
-                w["skill_name"], w["skill_type"],
-                w.get("frequency", ""), w.get("avg_salary", "N/A"),
-                w["market_weight"], w["priority_score"],
-            ]
-            for w in items
-        ],
-        key=lambda r: r[5],
-        reverse=True,
-    )
+            w["skill_name"], w["skill_type"],
+            w.get("frequency", ""), w.get("avg_salary", "N/A"),
+            w["market_weight"], w["priority_score"],
+        ]
+        for w in sorted_items
+    ]
     sheets.overwrite_sheet("Market_Trends", MARKET_TRENDS_COLS, rows)
     return {"type": "weights", "rows_written": len(rows)}
