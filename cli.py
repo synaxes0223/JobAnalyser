@@ -110,11 +110,11 @@ def main() -> None:
         trends_df = sheets.read_sheet("Market_Trends")
         path = export_learn_prompt(args.skill, trends_df, output_dir=Path("prompts"))
         if path is None:
-            if trends_df.empty or "skill_name" not in trends_df.columns:
+            if trends_df.empty or "skill_name" not in trends_df.columns or "priority_score" not in trends_df.columns:
                 print("No market trends data yet. Run 'python cli.py process' first.")
             else:
-                trends_df["priority_score"] = pd.to_numeric(trends_df["priority_score"], errors="coerce")
-                top10 = trends_df.nlargest(10, "priority_score")["skill_name"].tolist()
+                scores = pd.to_numeric(trends_df["priority_score"], errors="coerce")
+                top10 = trends_df.assign(priority_score=scores).nlargest(10, "priority_score")["skill_name"].tolist()
                 print(f"Skill '{args.skill}' not found in Market_Trends.")
                 print("Top skills by priority score:")
                 for s in top10:
