@@ -1,8 +1,6 @@
 import argparse
 import logging
 
-import pandas as pd
-
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 
@@ -105,6 +103,7 @@ def main() -> None:
             print("File was empty — nothing written.")
 
     elif args.command == "learn-prompt":
+        import pandas as pd
         from pathlib import Path
         from job_analyser.exporter import export_learn_prompt
         trends_df = sheets.read_sheet("Market_Trends")
