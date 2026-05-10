@@ -134,6 +134,8 @@ def test_export_learn_prompt_spaces_normalised_in_filename(tmp_path):
 def test_export_learn_prompt_case_insensitive_match(tmp_path):
     path = export_learn_prompt("python", _trends_df(), output_dir=tmp_path)
     assert path is not None
+    content = path.read_text(encoding="utf-8")
+    assert "Python" in content  # canonical casing from DataFrame, not caller's lowercase
 
 def test_export_learn_prompt_skill_name_in_content(tmp_path):
     path = export_learn_prompt("Python", _trends_df(), output_dir=tmp_path)
