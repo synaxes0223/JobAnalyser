@@ -106,3 +106,44 @@ def test_export_weights_table_contains_na_salary_row(tmp_path):
     content = path.read_text(encoding="utf-8")
     assert "Python" in content
     assert "N/A" in content
+
+from job_analyser.exporter import export_learn_prompt
+
+def _trends_df():
+    return pd.DataFrame([
+        {"skill_name": "Python", "skill_type": "hard", "frequency": 50,
+         "avg_salary": "SGD 8,000", "market_weight": 9, "priority_score": 450.0},
+        {"skill_name": "Machine Learning", "skill_type": "hard", "frequency": 20,
+         "avg_salary": "SGD 9,000", "market_weight": 8, "priority_score": 160.0},
+    ])
+
+def test_export_learn_prompt_creates_file(tmp_path):
+    path = export_learn_prompt("Python", _trends_df(), output_dir=tmp_path)
+    assert path is not None
+    assert path.exists()
+
+def test_export_learn_prompt_filename_is_normalised(tmp_path):
+    path = export_learn_prompt("Python", _trends_df(), output_dir=tmp_path)
+    assert path.name == "learn_python.md"
+
+def test_export_learn_prompt_spaces_normalised_in_filename(tmp_path):
+    path = export_learn_prompt("Machine Learning", _trends_df(), output_dir=tmp_path)
+    assert path is not None
+    assert path.name == "learn_machine_learning.md"
+
+def test_export_learn_prompt_case_insensitive_match(tmp_path):
+    path = export_learn_prompt("python", _trends_df(), output_dir=tmp_path)
+    assert path is not None
+
+def test_export_learn_prompt_skill_name_in_content(tmp_path):
+    path = export_learn_prompt("Python", _trends_df(), output_dir=tmp_path)
+    content = path.read_text(encoding="utf-8")
+    assert "Python" in content
+
+def test_export_learn_prompt_returns_none_when_skill_not_found(tmp_path):
+    path = export_learn_prompt("COBOL", _trends_df(), output_dir=tmp_path)
+    assert path is None
+
+def test_export_learn_prompt_returns_none_when_empty_df(tmp_path):
+    path = export_learn_prompt("Python", pd.DataFrame(), output_dir=tmp_path)
+    assert path is None

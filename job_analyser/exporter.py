@@ -32,6 +32,32 @@ _WEIGHTS_SCHEMA = """\
 ]
 ```"""
 
+_LEARN_PROMPT = """\
+You are a senior software engineer and technical mentor.
+
+I want to learn **{skill_name}** from scratch and become job-ready.
+
+Please provide:
+
+1. **Why this skill matters** — a 2–3 sentence explanation of where and why \
+this skill is used in industry.
+
+2. **Learning roadmap** — break the journey into phases (Beginner → Intermediate \
+→ Job-Ready). For each phase list the key concepts and topics to cover.
+
+3. **Resources** — for each phase, recommend 2–3 resources (free and/or paid): \
+official docs, online courses, books, or YouTube channels.
+
+4. **Capstone project** — suggest one project I can build to demonstrate \
+job-ready competency with {skill_name}.
+
+5. **Interview prep** — list the top 5–10 topics or questions commonly tested \
+for {skill_name} in technical interviews.
+
+Be specific and actionable. Tailor the roadmap to someone aiming for a \
+software engineering or data role in the current job market.
+"""
+
 
 def export_skills_prompts(
     sheets: SheetsClient,
@@ -126,4 +152,30 @@ def export_weights_prompt(
 
     path = output_dir / "weights_prompt.md"
     path.write_text("\n".join(lines), encoding="utf-8")
+    return path
+
+
+def export_learn_prompt(
+    skill_name: str,
+    market_trends_df: pd.DataFrame,
+    output_dir: Path | str = "prompts",
+) -> Path | None:
+    """Write a learning roadmap prompt for skill_name. Returns None if skill not found."""
+    if market_trends_df.empty or "skill_name" not in market_trends_df.columns:
+        return None
+
+    match = market_trends_df[
+        market_trends_df["skill_name"].str.lower() == skill_name.lower()
+    ]
+    if match.empty:
+        return None
+
+    actual_name = match.iloc[0]["skill_name"]
+    normalised = actual_name.lower().replace(" ", "_")
+
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    path = output_dir / f"learn_{normalised}.md"
+    path.write_text(_LEARN_PROMPT.format(skill_name=actual_name), encoding="utf-8")
     return path
