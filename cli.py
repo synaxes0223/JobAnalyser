@@ -1,6 +1,8 @@
 import argparse
 import logging
 
+import pandas as pd
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 
@@ -19,6 +21,12 @@ def main() -> None:
 
     import_analysis_cmd = sub.add_parser("import-analysis", help="Import LLM response file into Sheets")
     import_analysis_cmd.add_argument("file", help="Path to saved LLM response (.txt or .md)")
+
+    learn_prompt_cmd = sub.add_parser(
+        "learn-prompt",
+        help="Generate a learning roadmap prompt for a skill (paste into ChatGPT/Claude.ai)",
+    )
+    learn_prompt_cmd.add_argument("skill", help="Skill name, e.g. 'Python'")
 
     args = parser.parse_args()
 
@@ -95,6 +103,24 @@ def main() -> None:
             print(f"Market Trends updated: {result['rows_written']} skills ranked.")
         else:
             print("File was empty — nothing written.")
+
+    elif args.command == "learn-prompt":
+        from pathlib import Path
+        from job_analyser.exporter import export_learn_prompt
+        trends_df = sheets.read_sheet("Market_Trends")
+        path = export_learn_prompt(args.skill, trends_df, output_dir=Path("prompts"))
+        if path is None:
+            if trends_df.empty or "skill_name" not in trends_df.columns:
+                print("No market trends data yet. Run 'python cli.py process' first.")
+            else:
+                trends_df["priority_score"] = pd.to_numeric(trends_df["priority_score"], errors="coerce")
+                top10 = trends_df.nlargest(10, "priority_score")["skill_name"].tolist()
+                print(f"Skill '{args.skill}' not found in Market_Trends.")
+                print("Top skills by priority score:")
+                for s in top10:
+                    print(f"  - {s}")
+        else:
+            print(f"Learning prompt written to: {path}")
 
 
 if __name__ == "__main__":
