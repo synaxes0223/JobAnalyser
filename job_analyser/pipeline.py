@@ -8,6 +8,13 @@ import pandas as pd
 from job_analyser.ai.factory import create_provider
 from job_analyser.config import Config, load_config
 from job_analyser.models import JobPosting
+from job_analyser.processor import Processor
+from job_analyser.aggregator import aggregate_skills, build_market_trends
+from job_analyser.scraper.factory import create_scraper
+from job_analyser.sheets.client import SheetsClient
+from job_analyser.sheets.schema import MARKET_TRENDS_COLS
+
+logger = logging.getLogger(__name__)
 
 
 def _parse_date(s: str) -> date:
@@ -16,13 +23,6 @@ def _parse_date(s: str) -> date:
         return date.fromisoformat(s)
     except ValueError:
         return datetime.fromisoformat(s.replace("Z", "+00:00")).date()
-from job_analyser.processor import Processor
-from job_analyser.aggregator import aggregate_skills, build_market_trends
-from job_analyser.scraper.factory import create_scraper
-from job_analyser.sheets.client import SheetsClient
-from job_analyser.sheets.schema import MARKET_TRENDS_COLS
-
-logger = logging.getLogger(__name__)
 
 
 def run_phase1(config: Config, sheets: SheetsClient) -> dict:

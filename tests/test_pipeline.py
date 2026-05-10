@@ -99,7 +99,7 @@ def test_run_phase2_processes_pending_and_updates_trends():
         result = run_phase2(_config(), mock_sheets)
 
     assert result["processed"] == 1
-    assert result["trends_updated"] == False  # Skills_Breakdown is empty in mock
+    assert result["trends_updated"] is False  # Skills_Breakdown is empty in mock
 
 
 def test_run_phase2_trends_updated_true_when_skills_exist():
@@ -125,4 +125,4 @@ def test_run_phase2_trends_updated_true_when_skills_exist():
         result = run_phase2(_config(), mock_sheets)
 
     assert result["processed"] == 0
-    assert result["trends_updated"] == True
+    assert result["trends_updated"] is True
