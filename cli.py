@@ -37,13 +37,22 @@ def main() -> None:
 
     elif args.command == "process":
         from job_analyser.pipeline import run_phase2
-        result = run_phase2(config, sheets)
-        print(f"Processed {result['processed']} jobs.")
+        try:
+            result = run_phase2(config, sheets)
+            if result["trends_updated"]:
+                print(f"Processed {result['processed']} new jobs, market trends updated.")
+            else:
+                print(f"Processed {result['processed']} new jobs.")
+        except KeyboardInterrupt:
+            print("\nInterrupted. Progress saved to Sheets.")
 
     elif args.command == "full":
         from job_analyser.pipeline import run_full
-        run_full(config)
-        print("Full pipeline complete.")
+        try:
+            run_full(config)
+            print("Full pipeline complete.")
+        except KeyboardInterrupt:
+            print("\nInterrupted. Progress saved to Sheets.")
 
     elif args.command == "import":
         from job_analyser.importer import import_from_file

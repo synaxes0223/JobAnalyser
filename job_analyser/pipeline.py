@@ -8,6 +8,14 @@ import pandas as pd
 from job_analyser.ai.factory import create_provider
 from job_analyser.config import Config, load_config
 from job_analyser.models import JobPosting
+
+
+def _parse_date(s: str) -> date:
+    s = s.strip()
+    try:
+        return date.fromisoformat(s)
+    except ValueError:
+        return datetime.fromisoformat(s.replace("Z", "+00:00")).date()
 from job_analyser.processor import Processor
 from job_analyser.aggregator import aggregate_skills, build_market_trends
 from job_analyser.scraper.factory import create_scraper
@@ -70,13 +78,21 @@ def run_phase2(config: Config, sheets: SheetsClient) -> dict:
             company=str(row["company"]),
             salary_range=str(row["salary_range"]),
             description=str(row["description"]),
-            date_scraped=date.fromisoformat(str(row["date_scraped"])),
+            date_scraped=_parse_date(str(row["date_scraped"])),
             status=str(row["status"]),
         )
         for _, row in pending_df.iterrows()
     ]
 
-    processed = processor.process_pending(pending_postings)
+    try:
+        processed = processor.process_pending(pending_postings)
+    except KeyboardInterrupt:
+        logger.info("Processing interrupted by user. Aggregation skipped.")
+        sheets.append_rows("Logs", [[
+            datetime.now().isoformat(), "phase2", "interrupted",
+            0, 0, "interrupted by user — partial progress saved",
+        ]])
+        raise
 
     skills_df = sheets.read_sheet("Skills_Breakdown")
     all_postings_df = sheets.read_sheet("Postings")
@@ -102,7 +118,7 @@ def run_phase2(config: Config, sheets: SheetsClient) -> dict:
         datetime.now().isoformat(), "phase2", "completed",
         0, processed, f"purged {len(purged_ids)} old jobs",
     ]])
-    return {"processed": processed}
+    return {"processed": processed, "trends_updated": bool(aggregated)}
 
 
 def run_full(config: Config | None = None) -> None:

@@ -11,7 +11,7 @@ def _config():
         llm_provider="anthropic",
         anthropic_api_key="test",
         openai_api_key="",
-        groq_api_key="",
+        groq_api_keys=[],
         apps_script_url="https://script.google.com/macros/s/test/exec",
     )
 
@@ -99,3 +99,30 @@ def test_run_phase2_processes_pending_and_updates_trends():
         result = run_phase2(_config(), mock_sheets)
 
     assert result["processed"] == 1
+    assert result["trends_updated"] == False  # Skills_Breakdown is empty in mock
+
+
+def test_run_phase2_trends_updated_true_when_skills_exist():
+    mock_sheets = MagicMock()
+    mock_sheets.read_sheet.side_effect = lambda name: {
+        "Postings": pd.DataFrame([{
+            "job_id": "abc", "source_url": "", "title": "AI Engineer",
+            "company": "Corp", "salary_range": "N/A", "description": "desc",
+            "date_scraped": str(date.today()), "status": "processed",
+        }]),
+        "Skills_Breakdown": pd.DataFrame([
+            {"job_id": "abc", "skill_name": "Python", "skill_type": "hard", "seniority_level": "Mid"},
+        ]),
+    }.get(name, pd.DataFrame())
+    mock_sheets.purge_old_rows.return_value = []
+
+    with patch("job_analyser.pipeline.create_provider") as MockProvider:
+        mock_llm = MagicMock()
+        mock_llm.assign_market_weights.return_value = [
+            WeightedSkill("Python", "hard", 1, "N/A", 8, 8.0)
+        ]
+        MockProvider.return_value = mock_llm
+        result = run_phase2(_config(), mock_sheets)
+
+    assert result["processed"] == 0
+    assert result["trends_updated"] == True
