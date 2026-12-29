@@ -11,7 +11,7 @@ def _api_response(results):
 
 def _job_item(title="AI Engineer", company="TechCorp", salary_min=6000, salary_max=10000, uuid="abc123"):
     return {
-        "position": {"title": title},
+        "title": title,
         "postedCompany": {"name": company},
         "salary": {"minimum": salary_min, "maximum": salary_max},
         "uuid": uuid,

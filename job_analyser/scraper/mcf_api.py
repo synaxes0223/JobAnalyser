@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import date
 
 import requests
@@ -7,6 +8,15 @@ import requests
 from job_analyser.scraper.base import BaseScraper
 from job_analyser.models import JobPosting
 from job_analyser.dedup import make_job_id
+
+
+def _strip_html(text: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"&nbsp;", " ", text)
+    text = re.sub(r"&amp;", "&", text)
+    text = re.sub(r"&lt;", "<", text)
+    text = re.sub(r"&gt;", ">", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 _API_URL = "https://api.mycareersfuture.gov.sg/v2/jobs"
 _PAGE_SIZE = 100
@@ -38,10 +48,11 @@ class MCFApiScraper(BaseScraper):
 
             for item in results:
                 try:
-                    title = item.get("position", {}).get("title", "")
-                    company = item.get("postedCompany", {}).get("name", "")
-                    salary_min = item.get("salary", {}).get("minimum")
-                    salary_max = item.get("salary", {}).get("maximum")
+                    title = item.get("title", "")
+                    company = (item.get("postedCompany") or {}).get("name", "")
+                    salary = item.get("salary") or {}
+                    salary_min = salary.get("minimum")
+                    salary_max = salary.get("maximum")
                     if salary_min and salary_max:
                         salary_range = f"SGD {salary_min:,} - {salary_max:,}"
                     elif salary_min:
@@ -51,7 +62,7 @@ class MCFApiScraper(BaseScraper):
 
                     uuid = item.get("uuid", "")
                     source_url = f"https://www.mycareersfuture.gov.sg/job/{uuid}" if uuid else ""
-                    description = item.get("description", "")
+                    description = _strip_html(item.get("description", ""))
 
                     postings.append(
                         JobPosting(

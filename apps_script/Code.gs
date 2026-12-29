@@ -54,8 +54,12 @@ function appendRows(ss, sheetName, rows) {
   if (!sheet) return jsonResponse({ error: "Sheet not found: " + sheetName });
 
   if (rows && rows.length > 0) {
-    var numCols = rows[0].length;
-    sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, numCols).setValues(rows);
+    var lastRow = sheet.getLastRow();
+    var needed = lastRow + rows.length;
+    if (needed > sheet.getMaxRows()) {
+      sheet.insertRowsAfter(sheet.getMaxRows(), needed - sheet.getMaxRows() + 1000);
+    }
+    sheet.getRange(lastRow + 1, 1, rows.length, rows[0].length).setValues(rows);
   }
   return jsonResponse({ ok: true, appended: rows ? rows.length : 0 });
 }
@@ -66,6 +70,10 @@ function overwriteSheet(ss, sheetName, headers, rows) {
   if (!sheet) return jsonResponse({ error: "Sheet not found: " + sheetName });
 
   sheet.clearContents();
+  var needed = 1 + (rows ? rows.length : 0);
+  if (needed > sheet.getMaxRows()) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), needed - sheet.getMaxRows() + 1000);
+  }
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
   if (rows && rows.length > 0) {
     sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
