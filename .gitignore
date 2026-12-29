@@ -6,3 +6,7 @@ credentials.json
 *.egg-info/
 .pytest_cache/
 prompts/
+
+# Generated prompts and responses, local tool settings
+exports/
+.claude/settings.local.json
